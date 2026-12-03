@@ -25,6 +25,7 @@ from .api import (
     AsFynClient,
     AsFynClientRejected,
     AsFynLoginError,
+    AsFynWebsiteLogin,
     Estate,
     LoginRequest,
     Product,
@@ -88,6 +89,8 @@ class AsFynConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     def _error_key(err: Exception) -> str:
+        if isinstance(err, AsFynWebsiteLogin):
+            return "website_login"
         if isinstance(err, AsFynLoginError):
             return "bad_login_result"
         if isinstance(err, AsFynClientRejected):

@@ -53,6 +53,19 @@ class AsFynLoginError(AsFynError):
     """The address pasted after logging in could not be used."""
 
 
+class AsFynWebsiteLogin(AsFynLoginError):
+    """The pasted address came from the asfyn.dk website's own login.
+
+    After our login, the asfyn.dk page doesn't recognise the result, starts its
+    own login, and the browser ends on a second address. We need the first.
+    """
+
+
+# Marks our state values so they can be told apart from the website's own
+# (which are 32 lowercase hex characters).
+STATE_PREFIX = "ha-"
+
+
 class AsFynApiError(AsFynError):
     """The API failed or returned something unexpected."""
 
@@ -74,7 +87,7 @@ def new_login_request() -> LoginRequest:
         .rstrip(b"=")
         .decode()
     )
-    state = secrets.token_urlsafe(24)
+    state = STATE_PREFIX + secrets.token_urlsafe(24)
     query = urlencode(
         {
             "client_id": CLIENT_ID,
@@ -100,7 +113,10 @@ def parse_login_result(pasted: str, expected_state: str) -> str:
     code = params.get("code")
     if not code:
         raise AsFynLoginError("no code in the address")
-    if params.get("state") != expected_state:
+    state = params.get("state", "")
+    if state != expected_state:
+        if not state.startswith(STATE_PREFIX):
+            raise AsFynWebsiteLogin("the address is from the asfyn.dk website's own login")
         raise AsFynLoginError("the address is from a different login attempt")
     return code
 

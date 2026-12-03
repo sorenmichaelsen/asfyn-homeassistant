@@ -27,12 +27,12 @@ Setup offers two ways in.
 
 1. Click **Open the MitID login**. It opens the normal forsyningslogin.dk
    login in a new tab. Log in with MitID.
-2. You land on an asfyn.dk page. It may show an error or a customer list:
-   that's expected, because the login was started by Home Assistant, not by
-   the asfyn.dk page.
-3. Copy the **whole address** from the address bar. It starts with
-   `https://www.asfyn.dk/select-customer/?code=`. If the page has already moved
-   on, find that address in your browser history (Cmd+Y / Ctrl+H).
+2. You land on an asfyn.dk page, which doesn't recognise a login started by
+   Home Assistant. It immediately starts its own login and moves on to a
+   second address. That second address **can't** be used.
+3. Open your browser history (Cmd+Y on Mac, Ctrl+H on Windows). Find the two
+   most recent `www.asfyn.dk/select-customer/?code=…` entries and copy the
+   **older** one (the lower of the two). Its `state=` starts with `ha-`.
 4. Paste it into Home Assistant within 5 minutes, together with your customer
    number (kundenummer), which is on your bill and in the portal.
 

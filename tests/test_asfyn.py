@@ -151,11 +151,25 @@ async def test_mitid_flow_rejects_wrong_or_reused_address(
     # Same link is still offered: nothing was spent.
     assert result["description_placeholders"]["login_url"] == url1
     # Address from another login attempt (wrong state).
-    other = landed.replace("state=", "state=x")
+    assert "state=ha-" in landed
+    other = landed.replace("state=ha-", "state=ha-x")
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_LOGIN_RESULT: other, CONF_CUSTOMER_ID: CUSTOMER}
     )
     assert result["errors"] == {"base": "bad_login_result"}
+    # The second address the asfyn.dk website moves on to after our login:
+    # its own code and its own state (32 lowercase hex characters).
+    website = (
+        "https://www.asfyn.dk/select-customer/?code=0123456789ABCDEF0123456789ABCDEF"
+        "&scope=openid%20profile%20customer%20offline_access"
+        "&state=0f1e2d3c4b5a69788796a5b4c3d2e1f0&session_state=abc.DEF&view=select"
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_LOGIN_RESULT: website, CONF_CUSTOMER_ID: CUSTOMER}
+    )
+    assert result["errors"] == {"base": "website_login"}
+    # Still the same link: the user can go back to the history right away.
+    assert result["description_placeholders"]["login_url"] == url1
     # Login server said no (e.g. user cancelled MitID).
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],

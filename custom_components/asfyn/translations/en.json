@@ -11,14 +11,14 @@
       },
       "mitid": {
         "title": "Log in with MitID",
-        "description": "1. **[Open the MitID login]({login_url})** (it opens in a new tab) and log in.\n2. You end up on an asfyn.dk page. It may show an error or a customer list: that's expected.\n3. Copy the **whole address** from the browser's address bar. It starts with `https://www.asfyn.dk/select-customer/?code=`. If the page already moved on, find that address in your browser history.\n4. Paste it below within 5 minutes.\n\nYour customer number (kundenummer) is on your bill and in the asfyn.dk portal.",
+        "description": "1. **[Open the MitID login]({login_url})** (it opens in a new tab) and log in.\n2. After logging in, the asfyn.dk page quickly moves on to an address of its own, which can't be used. You need the **first** `select-customer/?code=` address: open your browser history (Cmd+Y on Mac, Ctrl+H on Windows), find the two most recent `www.asfyn.dk/select-customer/?code=…` entries, and copy the **older** one (the lower of the two). Its `state=` starts with `ha-`. Then paste it within 5 minutes.\n\nYour customer number (kundenummer) is on your bill and in the asfyn.dk portal.",
         "data": {
           "login_result": "Address after login",
           "customer_id": "Customer number",
           "client_secret": "Client secret (leave empty)"
         },
         "data_description": {
-          "login_result": "The address the browser showed after the MitID login, starting with https://www.asfyn.dk/select-customer/?code=",
+          "login_result": "The first address after the MitID login, from your browser history. It starts with https://www.asfyn.dk/select-customer/?code= and contains state=ha-",
           "client_secret": "Only needed if setup says the login server rejected the app."
         }
       },
@@ -36,11 +36,13 @@
       },
       "estate": {
         "title": "Choose address",
-        "data": { "estate": "Address" }
+        "data": {
+          "estate": "Address"
+        }
       },
       "reauth_confirm": {
         "title": "Log in again",
-        "description": "The asfyn.dk login has expired.\n\n1. **[Open the MitID login]({login_url})** and log in.\n2. Copy the whole address the browser lands on (`https://www.asfyn.dk/select-customer/?code=…`) and paste it below.\n\nOr paste a refresh token instead.",
+        "description": "The asfyn.dk login has expired.\n\n1. **[Open the MitID login]({login_url})** and log in.\n2. After logging in, the asfyn.dk page quickly moves on to an address of its own, which can't be used. You need the **first** `select-customer/?code=` address: open your browser history (Cmd+Y on Mac, Ctrl+H on Windows), find the two most recent `www.asfyn.dk/select-customer/?code=…` entries, and copy the **older** one (the lower of the two). Its `state=` starts with `ha-`. Then paste it within 5 minutes.\n\nOr paste a refresh token instead.",
         "data": {
           "login_result": "Address after login",
           "refresh_token": "Refresh token"
@@ -51,7 +53,8 @@
       "bad_login_result": "That address can't be used. Paste the whole address from the last login (it contains code= and state=), or open the login link again: each link and each address works only once.",
       "client_rejected": "The login server rejected the app (invalid_client). It probably requires a client secret.",
       "invalid_auth": "The login was rejected. The code or token may be used already or expired: log in again.",
-      "cannot_connect": "Could not reach asfyn.dk."
+      "cannot_connect": "Could not reach asfyn.dk.",
+      "website_login": "That address is from the asfyn.dk website's own login, not the link above. Open your browser history and copy the older `select-customer/?code=` address, the one whose `state=` starts with `ha-`. If it's more than 5 minutes old, open the login link again."
     },
     "abort": {
       "already_configured": "This heat meter is already set up.",
@@ -64,11 +67,21 @@
   },
   "entity": {
     "sensor": {
-      "energy_latest_day": { "name": "Heat energy latest day" },
-      "energy_month": { "name": "Heat energy this month" },
-      "volume_latest_day": { "name": "Heating water latest day" },
-      "volume_month": { "name": "Heating water this month" },
-      "latest_reading": { "name": "Latest reading" }
+      "energy_latest_day": {
+        "name": "Heat energy latest day"
+      },
+      "energy_month": {
+        "name": "Heat energy this month"
+      },
+      "volume_latest_day": {
+        "name": "Heating water latest day"
+      },
+      "volume_month": {
+        "name": "Heating water this month"
+      },
+      "latest_reading": {
+        "name": "Latest reading"
+      }
     }
   }
 }
