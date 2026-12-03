@@ -1,0 +1,12 @@
+{
+  "domain": "asfyn",
+  "name": "asfyn.dk district heating",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/sorenmichaelsen/asfyn-homeassistant",
+  "issue_tracker": "https://github.com/sorenmichaelsen/asfyn-homeassistant/issues",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "0.1.0"
+}

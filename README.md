@@ -1,0 +1,92 @@
+# asfyn.dk district heating for Home Assistant
+
+A custom integration that reads your district heating meter from the asfyn.dk
+self-service portal and keeps the login alive.
+
+It provides:
+
+- **Long-term statistics** for heat energy (GJ) and heating water volume (m³),
+  one value per day, placed on the day they belong to. Use these in the Energy
+  dashboard.
+- **Sensors** for the latest day, the month so far, and the date of the latest
+  reading.
+
+Readings arrive about a day late, and the portal has no hourly data.
+
+## Installing
+
+Copy `custom_components/asfyn` into the `custom_components` folder of your Home
+Assistant configuration and restart Home Assistant. Then go to **Settings →
+Devices & services → Add integration → asfyn.dk district heating**.
+
+## Logging in
+
+Setup offers two ways in.
+
+### Log in with MitID (recommended)
+
+1. Click **Open the MitID login**. It opens the normal forsyningslogin.dk
+   login in a new tab. Log in with MitID.
+2. You land on an asfyn.dk page. It may show an error or a customer list:
+   that's expected, because the login was started by Home Assistant, not by
+   the asfyn.dk page.
+3. Copy the **whole address** from the address bar. It starts with
+   `https://www.asfyn.dk/select-customer/?code=`. If the page has already moved
+   on, find that address in your browser history (Cmd+Y / Ctrl+H).
+4. Paste it into Home Assistant within 5 minutes, together with your customer
+   number (kundenummer), which is on your bill and in the portal.
+
+The login link carries a one-time security code (PKCE) that only your Home
+Assistant knows, so the address you paste is useless to anyone else, and each
+link works only once.
+
+### Paste a refresh token (advanced)
+
+Log in at <https://www.asfyn.dk>, open the browser's developer tools
+(Cmd+Option+I), go to **Application → Cookies → https://www.asfyn.dk**, and
+copy the value of `sso_refresh_token`. Treat it like a password.
+
+### Client secret
+
+The asfyn.dk website sends a "client secret" with its own token requests. It
+isn't yet known whether the login server requires it from other clients. If
+setup says *the login server rejected the app*, it does; the field for it is
+left empty by default and this integration doesn't ship one.
+
+## Staying logged in
+
+Every 3 hours the integration renews the login and stores the new refresh token
+it gets back (each one works only once). The login server will probably still
+require a new MitID login now and then (the portal's own cookie lasts 30
+days). When that happens, Home Assistant shows a **Re-authenticate** notice:
+open the login link it shows, log in, and paste the address again.
+
+If you have several addresses, setup asks which one has the heat meter.
+
+## Energy dashboard
+
+Go to **Settings → Dashboards → Energy**. Under **Gas consumption** (which also
+accepts heat energy), add the statistic *Heat energy &lt;installation&gt;*. The
+history fills in as soon as the first import finishes.
+
+## Testing outside Home Assistant
+
+```bash
+pip install aiohttp
+python3 tools/try_api.py <customer number> --twice
+```
+
+The script renews the login twice, lists your addresses and meters, and prints
+this month's readings. It saves the newest refresh token to
+`tools/refresh_token.txt`. Use that one for Home Assistant afterwards, because
+the token you pasted has been used up.
+
+## Automated tests
+
+The tests run the integration inside a real Home Assistant (tested with
+2026.10.4) against a fake asfyn.dk API:
+
+```bash
+pip install pytest-homeassistant-custom-component
+python -m pytest
+```
