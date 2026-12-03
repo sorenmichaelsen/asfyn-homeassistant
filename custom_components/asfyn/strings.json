@@ -5,8 +5,8 @@
         "title": "Connect to asfyn.dk",
         "description": "How do you want to log in?",
         "menu_options": {
-          "mitid": "Log in with MitID (recommended)",
-          "token": "Paste a refresh token (advanced)"
+          "token": "Paste a refresh token (recommended)",
+          "mitid": "Log in with MitID through Home Assistant"
         }
       },
       "mitid": {
@@ -24,14 +24,15 @@
       },
       "token": {
         "title": "Paste a refresh token",
-        "description": "Log in at asfyn.dk with MitID, open the browser's developer tools, and copy the value of the `sso_refresh_token` cookie (Application → Cookies → https://www.asfyn.dk).",
+        "description": "1. Log in at [asfyn.dk](https://www.asfyn.dk) with MitID.\n2. Click your **asfyn token** bookmark: it copies the refresh token. No bookmark yet? Create it once with the [instructions in the README](https://github.com/sorenmichaelsen/asfyn-homeassistant#recommended-the-copy-token-bookmark).\n3. Paste it below right away: each token works only once.",
         "data": {
           "refresh_token": "Refresh token",
           "customer_id": "Customer number",
           "client_secret": "Client secret (leave empty)"
         },
         "data_description": {
-          "client_secret": "Only needed if setup says the login server rejected the app."
+          "client_secret": "Only needed if setup says the login server rejected the app.",
+          "refresh_token": "Copied with the asfyn token bookmark (the sso_refresh_token cookie on www.asfyn.dk)."
         }
       },
       "estate": {
@@ -42,7 +43,7 @@
       },
       "reauth_confirm": {
         "title": "Log in again",
-        "description": "The asfyn.dk login has expired.\n\n1. **[Open the MitID login]({login_url})** and log in.\n2. After logging in, the asfyn.dk page quickly moves on to an address of its own, which can't be used. You need the **first** `select-customer/?code=` address: open your browser history (Cmd+Y on Mac, Ctrl+H on Windows), find the two most recent `www.asfyn.dk/select-customer/?code=…` entries, and copy the **older** one (the lower of the two). Its `state=` starts with `ha-`. Then paste it within 5 minutes.\n\nOr paste a refresh token instead.",
+        "description": "The asfyn.dk login has expired.\n\n**Easiest:** log in at [asfyn.dk](https://www.asfyn.dk), click your **asfyn token** bookmark, and paste the token in the *Refresh token* field.\n\n**Or:** [open the MitID login]({login_url}), then take the older `select-customer/?code=` address (with `state=ha-`) from your browser history and paste it in the *Address after login* field.",
         "data": {
           "login_result": "Address after login",
           "refresh_token": "Refresh token"
@@ -52,7 +53,7 @@
     "error": {
       "bad_login_result": "That address can't be used. Paste the whole address from the last login (it contains code= and state=), or open the login link again: each link and each address works only once.",
       "client_rejected": "The login server rejected the app (invalid_client). It probably requires a client secret.",
-      "invalid_auth": "The login was rejected. The code or token may be used already or expired: log in again.",
+      "invalid_auth": "The login was rejected. The token or code may be used already or expired: copy a new one (click the bookmark again after logging in).",
       "cannot_connect": "Could not reach asfyn.dk.",
       "website_login": "That address is from the asfyn.dk website's own login, not the link above. Open your browser history and copy the older `select-customer/?code=` address, the one whose `state=` starts with `ha-`. If it's more than 5 minutes old, open the login link again."
     },

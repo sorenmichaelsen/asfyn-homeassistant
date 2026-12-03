@@ -21,12 +21,49 @@ Devices & services → Add integration → asfyn.dk district heating**.
 
 ## Logging in
 
-Setup offers two ways in.
+Setup offers two ways in. The bookmark is the easiest.
 
-### Log in with MitID (recommended)
+### Recommended: the copy-token bookmark
 
-1. Click **Open the MitID login**. It opens the normal forsyningslogin.dk
-   login in a new tab. Log in with MitID.
+The asfyn.dk website keeps your login in a cookie called `sso_refresh_token`.
+A bookmark with a small script (a "bookmarklet") copies it to your clipboard
+in one click. The script runs only on www.asfyn.dk, reads only that cookie,
+and sends nothing anywhere: the token only goes to your clipboard. Its source
+is in [`tools/bookmarklet/bookmarklet.js`](tools/bookmarklet/bookmarklet.js).
+
+**Create the bookmark once:**
+
+1. Show the bookmarks bar (Cmd+Shift+B on Mac, Ctrl+Shift+B on Windows).
+2. Right-click the bookmarks bar and choose **Add page…** (Brave/Chrome/Edge)
+   or **Add Bookmark…** (Firefox). In Safari, bookmark any page and then
+   **Edit Address** on it.
+3. Name it `asfyn token`, and paste this whole line as the URL/address:
+
+```text
+javascript:(() => { if (location.hostname !== "www.asfyn.dk") { alert("Open www.asfyn.dk, log in with MitID, and click this bookmark again."); return; } const match = document.cookie.match(/(?:^|;\s*)sso_refresh_token=([^;]+)/); if (!match || !match[1]) { alert("You are not logged in at asfyn.dk. Log in with MitID, then click this bookmark again."); return; } const token = decodeURIComponent(match[1]).replace(/^"|"$/g, ""); const done = () => alert("Refresh token copied. Paste it into Home Assistant now: it works only once, and asfyn.dk may use it up if you wait."); const manual = () => prompt("Copy this refresh token (Cmd+C / Ctrl+C) and paste it into Home Assistant now:", token); if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(token).then(done, manual); } else { manual(); } })();
+```
+
+**Then, each time you need a token:**
+
+1. Open <https://www.asfyn.dk> and log in with MitID.
+2. Click the **asfyn token** bookmark. It says *Refresh token copied*. (If
+   the browser blocks the clipboard, a box with the token appears: press
+   Cmd+C / Ctrl+C.)
+3. In Home Assistant, choose **Paste a refresh token**, paste it, and enter
+   your customer number (kundenummer), which is on your bill and in the portal.
+
+Do step 3 right away. Each token works once, so whoever uses it first wins:
+if the asfyn.dk website renews its own login before Home Assistant does, the
+copied token is spent and you just click the bookmark again. Afterwards the
+asfyn.dk website itself may log you out, because Home Assistant now holds the
+login. Logging in there again doesn't affect Home Assistant.
+
+You can also copy the cookie by hand: developer tools (Cmd+Option+I) →
+**Application → Cookies → https://www.asfyn.dk** → `sso_refresh_token`.
+
+### Alternative: log in with MitID through Home Assistant
+
+1. Click **Open the MitID login** in the setup screen and log in.
 2. You land on an asfyn.dk page, which doesn't recognise a login started by
    Home Assistant. It immediately starts its own login and moves on to a
    second address. That second address **can't** be used.
@@ -34,17 +71,11 @@ Setup offers two ways in.
    most recent `www.asfyn.dk/select-customer/?code=…` entries and copy the
    **older** one (the lower of the two). Its `state=` starts with `ha-`.
 4. Paste it into Home Assistant within 5 minutes, together with your customer
-   number (kundenummer), which is on your bill and in the portal.
+   number.
 
 The login link carries a one-time security code (PKCE) that only your Home
 Assistant knows, so the address you paste is useless to anyone else, and each
 link works only once.
-
-### Paste a refresh token (advanced)
-
-Log in at <https://www.asfyn.dk>, open the browser's developer tools
-(Cmd+Option+I), go to **Application → Cookies → https://www.asfyn.dk**, and
-copy the value of `sso_refresh_token`. Treat it like a password.
 
 ### Client secret
 
@@ -59,7 +90,7 @@ Every 3 hours the integration renews the login and stores the new refresh token
 it gets back (each one works only once). The login server will probably still
 require a new MitID login now and then (the portal's own cookie lasts 30
 days). When that happens, Home Assistant shows a **Re-authenticate** notice:
-open the login link it shows, log in, and paste the address again.
+log in at asfyn.dk, click the bookmark, and paste the new token.
 
 If you have several addresses, setup asks which one has the heat meter.
 
@@ -89,4 +120,5 @@ The tests run the integration inside a real Home Assistant (tested with
 ```bash
 pip install pytest-homeassistant-custom-component
 python -m pytest
+node tools/bookmarklet/test.mjs
 ```

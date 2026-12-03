@@ -105,7 +105,7 @@ class AsFynConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="user", menu_options=["mitid", "token"])
+        return self.async_show_menu(step_id="user", menu_options=["token", "mitid"])
 
     async def async_step_mitid(
         self, user_input: dict[str, Any] | None = None

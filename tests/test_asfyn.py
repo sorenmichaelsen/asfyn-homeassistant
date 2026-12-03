@@ -93,7 +93,7 @@ async def _start(hass: HomeAssistant, option: str):
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["mitid", "token"]
+    assert result["menu_options"] == ["token", "mitid"]
     return await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": option}
     )
