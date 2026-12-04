@@ -8,8 +8,8 @@ It provides:
 - **Long-term statistics** for heat energy (GJ) and heating water volume (m³),
   one value per day, placed on the day they belong to. Use these in the Energy
   dashboard.
-- **Sensors** for the latest day, the month so far, and the date of the latest
-  reading.
+- **Sensors** for the latest day, the month so far, the date of the latest
+  reading, and the average, lowest and highest day over the last 30 days.
 
 Readings arrive about a day late, and the portal has no hourly data.
 

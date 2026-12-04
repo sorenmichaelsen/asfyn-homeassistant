@@ -80,6 +80,15 @@
       "volume_month": {
         "name": "Heating water this month"
       },
+      "energy_avg_30d": {
+        "name": "Heat energy average (30 days)"
+      },
+      "energy_min_30d": {
+        "name": "Heat energy lowest day (30 days)"
+      },
+      "energy_max_30d": {
+        "name": "Heat energy highest day (30 days)"
+      },
       "latest_reading": {
         "name": "Latest reading"
       }

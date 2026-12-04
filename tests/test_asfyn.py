@@ -403,6 +403,38 @@ async def test_pending_zero_days_are_trimmed(
     assert stats[-1]["sum"] == pytest.approx(sum(NOV) + 0.18 + 0.16)
 
 
+async def test_min_max_avg_over_window(
+    hass: HomeAssistant,
+    fake_api: FakeAsFyn,
+    setup_tz,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Average/min/max sensors summarise the last 30 real days."""
+    from homeassistant.helpers import entity_registry as er
+
+    # 29 days at 0.10 and one at 0.40 -> min 0.10, max 0.40, avg 0.11.
+    for unit, scale in (("gj", 1), ("m3", 7)):
+        fake_api.add_days(unit, date(2026, 11, 1), [0.10 * scale] * 29 + [0.40 * scale])
+    freezer.move_to(
+        datetime(2026, 12, 1, 9, 0, tzinfo=dt_util.get_time_zone("Europe/Copenhagen"))
+    )
+
+    entry = _entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    reg = er.async_get(hass)
+
+    def value(key: str) -> float:
+        ent = reg.async_get_entity_id("sensor", DOMAIN, f"{INSTALLATION}_{key}")
+        return float(hass.states.get(ent).state)
+
+    assert value("energy_avg_30d") == pytest.approx(0.11, abs=1e-3)
+    assert value("energy_min_30d") == pytest.approx(0.10, abs=1e-3)
+    assert value("energy_max_30d") == pytest.approx(0.40, abs=1e-3)
+
+
 async def test_expired_login_starts_reauth(
     hass: HomeAssistant,
     fake_api: FakeAsFyn,

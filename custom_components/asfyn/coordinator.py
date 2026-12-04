@@ -57,11 +57,19 @@ SERIES = {
 }
 
 
+WINDOW_DAYS = 30
+
+
 @dataclass
 class AsFynData:
-    """Readings for the most recent month that has any, per API unit."""
+    """Readings for display, per API unit.
+
+    readings: the most recent month that has any (for latest-day / month totals).
+    window: the last WINDOW_DAYS real days (for min / max / average).
+    """
 
     readings: dict[str, list[Reading]] = field(default_factory=dict)
+    window: dict[str, list[Reading]] = field(default_factory=dict)
 
 
 def _month_start(day: date) -> date:
@@ -148,6 +156,7 @@ class AsFynCoordinator(DataUpdateCoordinator[AsFynData]):
                         await self._month(unit, _previous_month(today), cache)
                     )
                 data.readings[unit] = current
+                data.window[unit] = await self._recent_window(unit, today, cache)
         except AsFynAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except AsFynApiError as err:
@@ -167,6 +176,23 @@ class AsFynCoordinator(DataUpdateCoordinator[AsFynData]):
                 month.month,
             )
         return cache[month]
+
+    async def _recent_window(
+        self, unit: str, today: date, cache: dict[date, list[Reading]]
+    ) -> list[Reading]:
+        """The last WINDOW_DAYS real days, for min / max / average.
+
+        Walks back month by month (reusing the import's cache) until it has
+        enough days or the data runs out. Pending zero days are trimmed.
+        """
+        window: list[Reading] = []
+        month = _month_start(today)
+        for _ in range(4):  # at most a few months back to gather the window
+            window = _trim_pending(await self._month(unit, month, cache)) + window
+            if len(window) >= WINDOW_DAYS:
+                break
+            month = _previous_month(month)
+        return window[-WINDOW_DAYS:]
 
     async def _import_statistics(
         self, unit: str, today: date, cache: dict[date, list[Reading]]

@@ -30,6 +30,8 @@ from .coordinator import AsFynConfigEntry, AsFynCoordinator
 class AsFynSensorDescription(SensorEntityDescription):
     api_unit: str
     value_fn: Callable[[list[Reading]], float | date | None]
+    # "month": the current month's readings; "window": the last 30 real days.
+    source: str = "month"
 
 
 def _latest(readings: list[Reading]) -> Reading | None:
@@ -48,6 +50,18 @@ def _month_total(readings: list[Reading]) -> float | None:
 def _latest_day(readings: list[Reading]) -> date | None:
     latest = _latest(readings)
     return latest.day if latest else None
+
+
+def _avg(readings: list[Reading]) -> float | None:
+    return round(sum(r.value for r in readings) / len(readings), 3) if readings else None
+
+
+def _min(readings: list[Reading]) -> float | None:
+    return round(min(r.value for r in readings), 3) if readings else None
+
+
+def _max(readings: list[Reading]) -> float | None:
+    return round(max(r.value for r in readings), 3) if readings else None
 
 
 SENSORS = (
@@ -88,6 +102,36 @@ SENSORS = (
         value_fn=_month_total,
     ),
     AsFynSensorDescription(
+        key="energy_avg_30d",
+        translation_key="energy_avg_30d",
+        api_unit=UNIT_ENERGY,
+        source="window",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.GIGA_JOULE,
+        suggested_display_precision=2,
+        value_fn=_avg,
+    ),
+    AsFynSensorDescription(
+        key="energy_min_30d",
+        translation_key="energy_min_30d",
+        api_unit=UNIT_ENERGY,
+        source="window",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.GIGA_JOULE,
+        suggested_display_precision=2,
+        value_fn=_min,
+    ),
+    AsFynSensorDescription(
+        key="energy_max_30d",
+        translation_key="energy_max_30d",
+        api_unit=UNIT_ENERGY,
+        source="window",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.GIGA_JOULE,
+        suggested_display_precision=2,
+        value_fn=_max,
+    ),
+    AsFynSensorDescription(
         key="latest_reading",
         translation_key="latest_reading",
         api_unit=UNIT_ENERGY,
@@ -126,7 +170,9 @@ class AsFynSensor(CoordinatorEntity[AsFynCoordinator], SensorEntity):
 
     @property
     def native_value(self) -> float | date | None:
-        readings = self.coordinator.data.readings.get(self.entity_description.api_unit, [])
+        data = self.coordinator.data
+        source = data.window if self.entity_description.source == "window" else data.readings
+        readings = source.get(self.entity_description.api_unit, [])
         return self.entity_description.value_fn(readings)
 
     @property
