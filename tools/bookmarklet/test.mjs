@@ -7,7 +7,7 @@ import { buildBookmarklet } from "./build.mjs";
 const bookmark = buildBookmarklet();
 const code = decodeURIComponent(bookmark.slice("javascript:".length));
 
-async function run({ host = "www.asfyn.dk", cookie = "", vuex = null, clipboard = "ok" } = {}) {
+async function run({ host = "www.asfyn.dk", cookie = "", clipboard = "ok" } = {}) {
   const seen = { alerts: [], prompts: [], copied: null };
   const navigator = {};
   if (clipboard !== "missing") {
@@ -22,8 +22,6 @@ async function run({ host = "www.asfyn.dk", cookie = "", vuex = null, clipboard 
   vm.runInNewContext(code, {
     location: { hostname: host },
     document: { cookie },
-    localStorage: { getItem: (k) => (k === "vuex" ? vuex : null) },
-    JSON,
     navigator,
     alert: (m) => seen.alerts.push(m),
     prompt: (m, v) => seen.prompts.push([m, v]),
@@ -58,21 +56,21 @@ assert.equal(r.prompts[0][1], TOKEN, "falls back to a prompt to copy by hand");
 r = await run({ cookie: `sso_refresh_token=${TOKEN}`, clipboard: "missing" });
 assert.equal(r.prompts[0][1], TOKEN);
 
-// Customer number read from the saved vuex state -> combined "<customer>|<token>".
-const vuexNum = JSON.stringify({ selfService: { currentProfileId: 12345678 }, x: 1 });
-r = await run({ cookie: `sso_refresh_token=${TOKEN}`, vuex: vuexNum });
+// Customer number read from the energifyn-selfservice-state cookie (URL-encoded
+// JSON, as the real site stores it) -> combined "<customer>|<token>".
+const stateCookie =
+  "energifyn-selfservice-state=" +
+  encodeURIComponent(JSON.stringify({ selfService: { selection: { profile: "12345678", ins: 1 } } }));
+r = await run({ cookie: `sso_refresh_token=${TOKEN}; ${stateCookie}` });
 assert.equal(r.copied, `12345678|${TOKEN}`, "copies customer and token together");
 assert.match(r.alerts[0], /asfyn login/);
 
-// currentProfileId stored as a string works too.
-const vuexStr = JSON.stringify({ a: { currentProfileId: "12345678" } });
-r = await run({ cookie: `sso_refresh_token=${TOKEN}`, vuex: vuexStr });
-assert.equal(r.copied, `12345678|${TOKEN}`);
-
-// Broken or absent vuex -> token only, no crash.
-r = await run({ cookie: `sso_refresh_token=${TOKEN}`, vuex: "not json" });
+// No customer cookie -> token only, no crash.
+r = await run({ cookie: `sso_refresh_token=${TOKEN}` });
 assert.equal(r.copied, TOKEN);
-r = await run({ cookie: `sso_refresh_token=${TOKEN}`, vuex: JSON.stringify({ nope: 1 }) });
+
+// Malformed customer cookie -> token only.
+r = await run({ cookie: `sso_refresh_token=${TOKEN}; energifyn-selfservice-state=not%20json` });
 assert.equal(r.copied, TOKEN);
 
 for (const rel of ["../../README.md", "../../install.html"]) {

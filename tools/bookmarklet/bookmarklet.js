@@ -1,24 +1,28 @@
 // Copies your asfyn.dk login for Home Assistant: the refresh token, and your
 // customer number when the page knows it. Click it while logged in on
-// www.asfyn.dk. It reads only the sso_refresh_token cookie and the saved
-// "vuex" state the asfyn.dk website keeps in your browser, and sends nothing
-// anywhere: the result only goes to your clipboard.
+// www.asfyn.dk. It reads only the asfyn.dk cookies that hold your own login
+// (sso_refresh_token and the selected customer), and sends nothing anywhere:
+// the result only goes to your clipboard.
 // Build the bookmark address with: node tools/bookmarklet/build.mjs
 (() => {
   if (location.hostname !== "www.asfyn.dk") {
     alert("Open www.asfyn.dk, log in with MitID, and click this bookmark again.");
     return;
   }
-  const match = document.cookie.match(/(?:^|;\s*)sso_refresh_token=([^;]+)/);
-  if (!match || !match[1]) {
+  const cookie = (name) => {
+    const m = document.cookie.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)"));
+    return m ? m[1] : "";
+  };
+  const rawToken = cookie("sso_refresh_token");
+  if (!rawToken) {
     alert("You are not logged in at asfyn.dk. Log in with MitID, then click this bookmark again.");
     return;
   }
-  const token = decodeURIComponent(match[1]).replace(/^"|"$/g, "");
+  const token = decodeURIComponent(rawToken).replace(/^"|"$/g, "");
   let customer = "";
   try {
-    const saved = localStorage.getItem("vuex");
-    const m = saved && JSON.stringify(JSON.parse(saved)).match(/"currentProfileId":"?(\d{4,})"?/);
+    const state = decodeURIComponent(cookie("energifyn-selfservice-state"));
+    const m = state.match(/"profile":"?(\d{4,})"?/);
     if (m) customer = m[1];
   } catch (e) {
     // ignore: fall back to copying just the token
