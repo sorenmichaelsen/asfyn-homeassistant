@@ -342,6 +342,67 @@ async def test_setup_imports_statistics_and_sensors(
     assert entry.state is ConfigEntryState.LOADED
 
 
+async def test_pending_zero_days_are_trimmed(
+    hass: HomeAssistant,
+    fake_api: FakeAsFyn,
+    setup_tz,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The month endpoint zero-fills days with no reading yet.
+
+    Those trailing zeros must not become the "latest reading" (dated to the end
+    of the month) and must not lock pending days into statistics at zero.
+    """
+    # Only 1 Dec has a real value; 2-31 Dec are zero-filled by the API.
+    for unit, scale in (("gj", 1), ("m3", 7)):
+        fake_api.add_days(unit, date(2026, 11, 1), [v * scale for v in NOV])
+        fake_api.add_days(unit, date(2026, 12, 1), [0.18 * scale] + [0.0] * 30)
+    freezer.move_to(
+        datetime(2026, 12, 4, 9, 0, tzinfo=dt_util.get_time_zone("Europe/Copenhagen"))
+    )
+
+    entry = _entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    # Latest reading is 1 Dec (0.18), not 31 Dec (0.0).
+    latest = hass.states.get(
+        "sensor.district_heating_testvej_1_5000_odense_c_heat_energy_latest_day"
+    )
+    assert float(latest.state) == pytest.approx(0.18)
+    assert latest.attributes["date"] == "2026-12-01"
+    reading = hass.states.get(
+        "sensor.district_heating_testvej_1_5000_odense_c_latest_reading"
+    )
+    assert reading.state == "2026-12-01"
+    month = hass.states.get(
+        "sensor.district_heating_testvej_1_5000_odense_c_heat_energy_this_month"
+    )
+    assert float(month.state) == pytest.approx(0.18)
+
+    # Statistics stop at 1 Dec; the zero-filled pending days are not stored.
+    stats = await _stats(hass, f"asfyn:heat_energy_{INSTALLATION}")
+    assert len(stats) == 31  # 30 Nov + 1 Dec
+    last = dt_util.as_local(dt_util.utc_from_timestamp(stats[-1]["start"]))
+    assert last == datetime(2026, 12, 1, tzinfo=last.tzinfo)
+    assert stats[-1]["sum"] == pytest.approx(sum(NOV) + 0.18)
+
+    # Next day 2 Dec gets its real value: it now imports (self-heals).
+    fake_api.months[("gj", 2026, 12)] = []
+    fake_api.months[("m3", 2026, 12)] = []
+    for unit, scale in (("gj", 1), ("m3", 7)):
+        fake_api.add_days(unit, date(2026, 12, 1), [0.18 * scale, 0.16 * scale] + [0.0] * 29)
+    freezer.move_to(
+        datetime(2026, 12, 5, 9, 0, tzinfo=dt_util.get_time_zone("Europe/Copenhagen"))
+    )
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    stats = await _stats(hass, f"asfyn:heat_energy_{INSTALLATION}")
+    assert len(stats) == 32  # 2 Dec added
+    assert stats[-1]["sum"] == pytest.approx(sum(NOV) + 0.18 + 0.16)
+
+
 async def test_expired_login_starts_reauth(
     hass: HomeAssistant,
     fake_api: FakeAsFyn,

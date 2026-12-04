@@ -76,6 +76,22 @@ def _next_month(day: date) -> date:
     return (day.replace(day=28) + timedelta(days=4)).replace(day=1)
 
 
+def _trim_pending(readings: list[Reading]) -> list[Reading]:
+    """Drop the API's zero-filled trailing days.
+
+    The month endpoint returns every day of the month, filling days that have no
+    measurement yet with a zero value. Those trailing zeros are not real
+    readings: keeping them would show "0" as the latest reading (dated to the end
+    of the month) and would lock pending days into the long-term statistics at
+    zero before their real value arrives. A genuine zero day in the middle of the
+    series is kept; it is only the run of zeros at the very end that is dropped.
+    """
+    trimmed = sorted(readings, key=lambda r: r.day)
+    while trimmed and trimmed[-1].value == 0:
+        trimmed.pop()
+    return trimmed
+
+
 class AsFynCoordinator(DataUpdateCoordinator[AsFynData]):
     """Polls the API and imports statistics."""
 
@@ -124,9 +140,13 @@ class AsFynCoordinator(DataUpdateCoordinator[AsFynData]):
             for unit in SERIES:
                 cache: dict[date, list[Reading]] = {}
                 await self._import_statistics(unit, today, cache)
-                current = await self._month(unit, _month_start(today), cache)
+                current = _trim_pending(
+                    await self._month(unit, _month_start(today), cache)
+                )
                 if not current:
-                    current = await self._month(unit, _previous_month(today), cache)
+                    current = _trim_pending(
+                        await self._month(unit, _previous_month(today), cache)
+                    )
                 data.readings[unit] = current
         except AsFynAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
@@ -187,13 +207,19 @@ class AsFynCoordinator(DataUpdateCoordinator[AsFynData]):
                     break
                 month = _previous_month(month)
 
-        stats: list[StatisticData] = []
-        total = last_sum
+        complete: list[Reading] = []
         for reading in sorted(readings, key=lambda r: r.day):
             if reading.day >= today:
                 break  # the current day is never complete
             if reading.estimated:
                 break  # wait for the real reading instead of storing a guess
+            complete.append(reading)
+
+        stats: list[StatisticData] = []
+        total = last_sum
+        # Trim trailing zeros so pending days (zero-filled by the API) are not
+        # stored at zero; they import once their real value arrives.
+        for reading in _trim_pending(complete):
             total += reading.value
             stats.append(
                 StatisticData(
