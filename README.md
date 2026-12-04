@@ -19,10 +19,31 @@ Copy `custom_components/asfyn` into the `custom_components` folder of your Home
 Assistant configuration and restart Home Assistant. Then go to **Settings →
 Devices & services → Add integration → asfyn.dk district heating**.
 
+## Set it up once (recommended for a non-technical user)
+
+The login renews itself every 2.5 hours, so once it's connected it **stays**
+connected — the person whose heating this is never has to log in again. The
+easiest way to get there is for someone more comfortable with computers to do
+the one-time connection:
+
+1. **She logs in once** at <https://www.asfyn.dk> with MitID — the one familiar
+   step. asfyn keeps her logged in for days, so this doesn't have to line up
+   with anything else.
+2. **A helper connects it**, any time while that session is still alive, in
+   person or over a screen-share / remote-desktop: on her still-logged-in
+   asfyn.dk, click the **asfyn token** bookmark (below), then in her Home
+   Assistant go to **Settings → Devices & services → Add integration →
+   asfyn.dk district heating → Paste from asfyn**, paste, and submit.
+3. **Done, permanently.** If Home Assistant is ever offline long enough that the
+   login lapses, it shows a *reconnect* notice — the helper just repeats step 2.
+
+The login belongs to whoever signed in at asfyn.dk, so the MitID login in step 1
+must be **her** account, not the helper's.
+
 ## Logging in
 
-Setup offers two ways in. The bookmark is by far the easiest, and the only one
-simple enough for a non-technical person.
+The two ways to hand Home Assistant the login are below. For a non-technical
+user, follow "Set it up once" above and use the bookmark.
 
 ### Recommended: the copy-token bookmark
 
