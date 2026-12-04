@@ -5,7 +5,7 @@
         "title": "Connect to asfyn.dk",
         "description": "How do you want to log in?",
         "menu_options": {
-          "token": "Paste a refresh token (recommended)",
+          "token": "Paste from asfyn (recommended)",
           "mitid": "Log in with MitID through Home Assistant"
         }
       },
@@ -18,21 +18,19 @@
           "client_secret": "Client secret (leave empty)"
         },
         "data_description": {
-          "login_result": "The first address after the MitID login, from your browser history. It starts with https://www.asfyn.dk/select-customer/?code= and contains state=ha-",
-          "client_secret": "Only needed if setup says the login server rejected the app."
+          "login_result": "The first address after the MitID login, from your browser history. It starts with https://www.asfyn.dk/select-customer/?code= and contains state=ha-"
         }
       },
       "token": {
-        "title": "Paste a refresh token",
-        "description": "1. Log in at [asfyn.dk](https://www.asfyn.dk) with MitID.\n2. Click your **asfyn token** bookmark: it copies the refresh token. No bookmark yet? Create it once with the [instructions in the README](https://github.com/sorenmichaelsen/asfyn-homeassistant#recommended-the-copy-token-bookmark).\n3. Paste it below right away: each token works only once.",
+        "title": "Paste from asfyn",
+        "description": "1. Set up the **asfyn token** bookmark once, using the [picture guide](https://sorenmichaelsen.github.io/asfyn-homeassistant/install.html). It adds a one-click button to your browser.\n2. Log in at [asfyn.dk](https://www.asfyn.dk) with MitID and click the bookmark: it copies your login.\n3. Paste it below right away — it works only once.",
         "data": {
-          "refresh_token": "Refresh token",
-          "customer_id": "Customer number",
-          "client_secret": "Client secret (leave empty)"
+          "refresh_token": "Paste here",
+          "customer_id": "Customer number (only if asked)"
         },
         "data_description": {
-          "client_secret": "Only needed if setup says the login server rejected the app.",
-          "refresh_token": "Copied with the asfyn token bookmark (the sso_refresh_token cookie on www.asfyn.dk)."
+          "refresh_token": "Whatever the asfyn token bookmark copied.",
+          "customer_id": "Your kundenummer. Leave empty — the bookmark usually fills it in. It's on your bill and in the asfyn.dk portal."
         }
       },
       "estate": {
@@ -43,19 +41,21 @@
       },
       "reauth_confirm": {
         "title": "Log in again",
-        "description": "The asfyn.dk login has expired.\n\n**Easiest:** log in at [asfyn.dk](https://www.asfyn.dk), click your **asfyn token** bookmark, and paste the token in the *Refresh token* field.\n\n**Or:** [open the MitID login]({login_url}), then take the older `select-customer/?code=` address (with `state=ha-`) from your browser history and paste it in the *Address after login* field.",
+        "description": "The asfyn.dk login has expired.\n\n**Easiest:** log in at [asfyn.dk](https://www.asfyn.dk), click your **asfyn token** bookmark, and paste it in the *Paste here* field.\n\n**Or:** [open the MitID login]({login_url}), then take the older `select-customer/?code=` address (with `state=ha-`) from your browser history and paste it in the *Address after login* field.",
         "data": {
           "login_result": "Address after login",
-          "refresh_token": "Refresh token"
+          "refresh_token": "Paste here"
         }
       }
     },
     "error": {
       "bad_login_result": "That address can't be used. Paste the whole address from the last login (it contains code= and state=), or open the login link again: each link and each address works only once.",
-      "client_rejected": "The login server rejected the app (invalid_client). It probably requires a client secret.",
-      "invalid_auth": "The login was rejected. The token or code may be used already or expired: copy a new one (click the bookmark again after logging in).",
+      "client_rejected": "The login server rejected the app. The built-in client secret may have changed — please report an issue.",
+      "invalid_auth": "The login was rejected. It may be used already or expired: log in at asfyn.dk again and click the bookmark for a fresh one.",
       "cannot_connect": "Could not reach asfyn.dk.",
-      "website_login": "That address is from the asfyn.dk website's own login, not the link above. Open your browser history and copy the older `select-customer/?code=` address, the one whose `state=` starts with `ha-`. If it's more than 5 minutes old, open the login link again."
+      "website_login": "That address is from the asfyn.dk website's own login, not the link above. Open your browser history and copy the older `select-customer/?code=` address, the one whose `state=` starts with `ha-`. If it's more than 5 minutes old, open the login link again.",
+      "bad_token": "No token found in what you pasted. Log in at asfyn.dk and click the asfyn token bookmark, then paste what it copied.",
+      "need_customer": "Your customer number wasn't included. Log in at asfyn.dk first, then click the bookmark — or type your customer number (kundenummer) in the box."
     },
     "abort": {
       "already_configured": "This heat meter is already set up.",

@@ -194,29 +194,61 @@ async def test_mitid_flow_rejects_wrong_or_reused_address(
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
-async def test_mitid_flow_client_secret(
+async def test_paste_blob_fills_customer(
+    hass: HomeAssistant, fake_api: FakeAsFyn, setup_tz
+) -> None:
+    """The bookmark copies "<customer>|<token>"; no customer field needed."""
+    _fill(fake_api)
+    result = await _start(hass, "token")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_REFRESH_TOKEN: f"{CUSTOMER}|rt-0"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY, result
+    assert result["data"][CONF_CUSTOMER_ID] == CUSTOMER
+    assert result["data"][CONF_INSTALLATION] == INSTALLATION
+    assert CONF_CLIENT_SECRET not in result["data"]
+
+
+async def test_paste_token_only_needs_customer(
     hass: HomeAssistant, fake_api: FakeAsFyn, setup_tz
 ) -> None:
     _fill(fake_api)
-    fake_api.require_secret = "s3cret"
-    result = await _start(hass, "mitid")
-    landed = _browser_login(fake_api, result["description_placeholders"]["login_url"])
+    result = await _start(hass, "token")
+    # Just a token, no customer anywhere.
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_LOGIN_RESULT: landed, CONF_CUSTOMER_ID: CUSTOMER}
+        result["flow_id"], {CONF_REFRESH_TOKEN: "rt-0"}
     )
-    assert result["errors"] == {"base": "client_rejected"}
-
-    landed = _browser_login(fake_api, result["description_placeholders"]["login_url"], "code-2")
+    assert result["errors"] == {"base": "need_customer"}
+    # Nothing pasted at all.
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"],
-        {CONF_LOGIN_RESULT: landed, CONF_CUSTOMER_ID: CUSTOMER, CONF_CLIENT_SECRET: "s3cret"},
+        result["flow_id"], {CONF_REFRESH_TOKEN: "   "}
+    )
+    assert result["errors"] == {"base": "bad_token"}
+    # Typing the number in the box works.
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_REFRESH_TOKEN: "rt-0", CONF_CUSTOMER_ID: CUSTOMER}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"][CONF_CLIENT_SECRET] == "s3cret"
-    await hass.async_block_till_done()
-    # Renewals keep sending it.
-    entry = hass.config_entries.async_entries(DOMAIN)[0]
-    assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_bundled_secret_is_sent(
+    hass: HomeAssistant, fake_api: FakeAsFyn, setup_tz
+) -> None:
+    """Setup works without the user entering a secret (it is bundled)."""
+    _fill(fake_api)
+    result = await _start(hass, "token")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_REFRESH_TOKEN: f"{CUSTOMER}|rt-0"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+    # If the server ever wants a different secret, that surfaces as client_rejected.
+    fake_api.require_secret = "something-else"
+    result2 = await _start(hass, "token")
+    result2 = await hass.config_entries.flow.async_configure(
+        result2["flow_id"], {CONF_REFRESH_TOKEN: "rt-0", CONF_CUSTOMER_ID: "99999999"}
+    )
+    assert result2["errors"] == {"base": "client_rejected"}
 
 
 async def test_user_flow_creates_entry(

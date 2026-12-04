@@ -15,7 +15,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
-from custom_components.asfyn.api import API_BASE, TOKEN_URL
+from custom_components.asfyn.api import API_BASE, DEFAULT_CLIENT_SECRET, TOKEN_URL
 
 CUSTOMER = "12345678"
 ESTATE = "1000001"
@@ -37,7 +37,9 @@ class FakeAsFyn:
         self.counter = 0
         self.token_calls = 0
         self.reject_all = False
-        self.require_secret: str | None = None
+        # The integration bundles the client secret; require it by default so
+        # the tests fail if it ever stops being sent.
+        self.require_secret: str | None = DEFAULT_CLIENT_SECRET
         # authorization code -> PKCE code_challenge it was issued for
         self.codes: dict[str, str] = {}
         # (unit, year, month) -> list of (day, value, estimated)

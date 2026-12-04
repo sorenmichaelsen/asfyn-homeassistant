@@ -21,15 +21,23 @@ Devices & services → Add integration → asfyn.dk district heating**.
 
 ## Logging in
 
-Setup offers two ways in. The bookmark is the easiest.
+Setup offers two ways in. The bookmark is by far the easiest, and the only one
+simple enough for a non-technical person.
 
 ### Recommended: the copy-token bookmark
 
-The asfyn.dk website keeps your login in a cookie called `sso_refresh_token`.
-A bookmark with a small script (a "bookmarklet") copies it to your clipboard
-in one click. The script runs only on www.asfyn.dk, reads only that cookie,
-and sends nothing anywhere: the token only goes to your clipboard. Its source
-is in [`tools/bookmarklet/bookmarklet.js`](tools/bookmarklet/bookmarklet.js).
+A one-click bookmark copies your asfyn login — the refresh token, and your
+customer number when the page knows it — so Home Assistant setup is just one
+paste, with nothing else to type. The friendliest way to set it up is the
+**picture guide** in [`install.html`](install.html): open it in your browser
+and drag the button onto your bookmarks bar.
+(Published copy, once GitHub Pages is on:
+<https://sorenmichaelsen.github.io/asfyn-homeassistant/install.html>.)
+
+The script runs only on www.asfyn.dk, reads only your asfyn login
+(the `sso_refresh_token` cookie and the saved `vuex` state), and sends nothing
+anywhere: the result only goes to your clipboard. Its source is in
+[`tools/bookmarklet/bookmarklet.js`](tools/bookmarklet/bookmarklet.js).
 
 **Create the bookmark once:**
 
@@ -40,26 +48,23 @@ is in [`tools/bookmarklet/bookmarklet.js`](tools/bookmarklet/bookmarklet.js).
 3. Name it `asfyn token`, and paste this whole line as the URL/address:
 
 ```text
-javascript:(() => { if (location.hostname !== "www.asfyn.dk") { alert("Open www.asfyn.dk, log in with MitID, and click this bookmark again."); return; } const match = document.cookie.match(/(?:^|;\s*)sso_refresh_token=([^;]+)/); if (!match || !match[1]) { alert("You are not logged in at asfyn.dk. Log in with MitID, then click this bookmark again."); return; } const token = decodeURIComponent(match[1]).replace(/^"|"$/g, ""); const done = () => alert("Refresh token copied. Paste it into Home Assistant now: it works only once, and asfyn.dk may use it up if you wait."); const manual = () => prompt("Copy this refresh token (Cmd+C / Ctrl+C) and paste it into Home Assistant now:", token); if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(token).then(done, manual); } else { manual(); } })();
+javascript:(() => { if (location.hostname !== "www.asfyn.dk") { alert("Open www.asfyn.dk, log in with MitID, and click this bookmark again."); return; } const match = document.cookie.match(/(?:^|;\s*)sso_refresh_token=([^;]+)/); if (!match || !match[1]) { alert("You are not logged in at asfyn.dk. Log in with MitID, then click this bookmark again."); return; } const token = decodeURIComponent(match[1]).replace(/^"|"$/g, ""); let customer = ""; try { const saved = localStorage.getItem("vuex"); const m = saved && JSON.stringify(JSON.parse(saved)).match(/"currentProfileId":"?(\d{4,})"?/); if (m) customer = m[1]; } catch (e) { } const payload = customer ? customer + "|" + token : token; const ok = customer ? "Copied your asfyn login. Paste it into Home Assistant now: it works only once." : "Copied your token. Paste it into Home Assistant now (it will ask for your customer number)."; const manual = () => prompt("Copy this (Cmd+C / Ctrl+C) and paste it into Home Assistant now:", payload); if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(payload).then(() => alert(ok), manual); } else { manual(); } })();
 ```
 
-**Then, each time you need a token:**
+**Then, each time you need a login:**
 
 1. Open <https://www.asfyn.dk> and log in with MitID.
-2. Click the **asfyn token** bookmark. It says *Refresh token copied*. (If
-   the browser blocks the clipboard, a box with the token appears: press
-   Cmd+C / Ctrl+C.)
-3. In Home Assistant, choose **Paste a refresh token**, paste it, and enter
-   your customer number (kundenummer), which is on your bill and in the portal.
+2. Click the **asfyn token** bookmark. It says *Copied*. (If the browser blocks
+   the clipboard, a box appears: press Cmd+C / Ctrl+C.)
+3. In Home Assistant, choose **Paste from asfyn**, paste, and submit. Usually
+   there's nothing else to fill in; if it asks for a customer number, that's on
+   your bill and in the portal.
 
-Do step 3 right away. Each token works once, so whoever uses it first wins:
-if the asfyn.dk website renews its own login before Home Assistant does, the
-copied token is spent and you just click the bookmark again. Afterwards the
-asfyn.dk website itself may log you out, because Home Assistant now holds the
-login. Logging in there again doesn't affect Home Assistant.
-
-You can also copy the cookie by hand: developer tools (Cmd+Option+I) →
-**Application → Cookies → https://www.asfyn.dk** → `sso_refresh_token`.
+Do step 3 right away. Each login works once, so whoever uses it first wins: if
+the asfyn.dk website renews its own login before Home Assistant does, the copied
+one is spent and you just click the bookmark again. Afterwards the asfyn.dk
+website itself may log you out, because Home Assistant now holds the login.
+Logging in there again doesn't affect Home Assistant.
 
 ### Alternative: log in with MitID through Home Assistant
 
@@ -79,18 +84,20 @@ link works only once.
 
 ### Client secret
 
-The asfyn.dk website sends a "client secret" with its own token requests. It
-isn't yet known whether the login server requires it from other clients. If
-setup says *the login server rejected the app*, it does; the field for it is
-left empty by default and this integration doesn't ship one.
+The login server authenticates the asfyn app with a client secret, and rejects
+token requests without it (`invalid_client`). That value isn't really private —
+it's published in the asfyn.dk web app every visitor downloads — so the
+integration bundles it, and there's no field to fill in. If asfyn ever changes
+it, setup will say *the login server rejected the app*, and the bundled value in
+`custom_components/asfyn/api.py` needs updating.
 
 ## Staying logged in
 
-Every 3 hours the integration renews the login and stores the new refresh token
-it gets back (each one works only once). The login server will probably still
-require a new MitID login now and then (the portal's own cookie lasts 30
-days). When that happens, Home Assistant shows a **Re-authenticate** notice:
-log in at asfyn.dk, click the bookmark, and paste the new token.
+The integration renews the login every 2.5 hours and stores the new refresh
+token it gets back (each one works only once). As long as Home Assistant keeps
+running, the login stays alive on its own and you should never have to log in
+again. If it ever does lapse, Home Assistant shows a **Re-authenticate** notice:
+log in at asfyn.dk, click the bookmark, and paste it.
 
 If you have several addresses, setup asks which one has the heat meter.
 

@@ -1,7 +1,8 @@
-// Copies the asfyn.dk refresh token to the clipboard, for Home Assistant.
-// Click it while logged in on www.asfyn.dk. It reads only the
-// sso_refresh_token cookie that the asfyn.dk website stores for itself, and
-// sends nothing anywhere: the token only goes to your clipboard.
+// Copies your asfyn.dk login for Home Assistant: the refresh token, and your
+// customer number when the page knows it. Click it while logged in on
+// www.asfyn.dk. It reads only the sso_refresh_token cookie and the saved
+// "vuex" state the asfyn.dk website keeps in your browser, and sends nothing
+// anywhere: the result only goes to your clipboard.
 // Build the bookmark address with: node tools/bookmarklet/build.mjs
 (() => {
   if (location.hostname !== "www.asfyn.dk") {
@@ -14,12 +15,22 @@
     return;
   }
   const token = decodeURIComponent(match[1]).replace(/^"|"$/g, "");
-  const done = () =>
-    alert("Refresh token copied. Paste it into Home Assistant now: it works only once, and asfyn.dk may use it up if you wait.");
+  let customer = "";
+  try {
+    const saved = localStorage.getItem("vuex");
+    const m = saved && JSON.stringify(JSON.parse(saved)).match(/"currentProfileId":"?(\d{4,})"?/);
+    if (m) customer = m[1];
+  } catch (e) {
+    // ignore: fall back to copying just the token
+  }
+  const payload = customer ? customer + "|" + token : token;
+  const ok = customer
+    ? "Copied your asfyn login. Paste it into Home Assistant now: it works only once."
+    : "Copied your token. Paste it into Home Assistant now (it will ask for your customer number).";
   const manual = () =>
-    prompt("Copy this refresh token (Cmd+C / Ctrl+C) and paste it into Home Assistant now:", token);
+    prompt("Copy this (Cmd+C / Ctrl+C) and paste it into Home Assistant now:", payload);
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(token).then(done, manual);
+    navigator.clipboard.writeText(payload).then(() => alert(ok), manual);
   } else {
     manual();
   }

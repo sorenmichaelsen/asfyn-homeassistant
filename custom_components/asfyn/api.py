@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import re
 import secrets
 import time
 from collections.abc import Awaitable, Callable
@@ -25,6 +26,11 @@ TOKEN_URL = "https://accounts.forsyningslogin.dk/connect/token"
 # can't receive the redirect itself: the user copies this address back.
 REDIRECT_URI = "https://www.asfyn.dk/select-customer/"
 SCOPE = "openid profile customer offline_access"
+# The asfyn.dk website authenticates the "af-spa" app with this secret on every
+# token request; without it the login server answers invalid_client. It is not
+# really secret: it is published in the asfyn.dk web app that every visitor's
+# browser downloads. Bundling it lets setup work without the user finding it.
+DEFAULT_CLIENT_SECRET = "208c7724d296407aa22f31fa200c6459"
 API_BASE = "https://efselfserviceapi.azurewebsites.net/api"
 CLIENT_ID = "af-spa"
 ORIGIN = "https://www.asfyn.dk"
@@ -161,7 +167,7 @@ class AsFynClient:
     ) -> None:
         self._session = session
         self._refresh_token = _clean_token(refresh_token)
-        self._client_secret = client_secret.strip()
+        self._client_secret = client_secret.strip() or DEFAULT_CLIENT_SECRET
         self._on_refresh_token = on_refresh_token
         self._access_token: str | None = None
         self._expires_at = 0.0
@@ -347,6 +353,38 @@ class AsFynClient:
 def _clean_token(token: str) -> str:
     token = token.strip().strip('"').strip()
     return token.removeprefix("Bearer ").strip()
+
+
+def split_pasted_login(pasted: str) -> tuple[str, str]:
+    """Split what the user pastes into (customer_id, refresh_token).
+
+    The copy-token bookmark copies "<customer>|<token>". Users may instead
+    paste just the token, or paste the two parts in any order. Returns an empty
+    customer_id when only a token was pasted.
+    """
+    parts = [p.strip() for p in pasted.replace("\n", "|").split("|") if p.strip()]
+    is_num = lambda p: re.fullmatch(r"\d{4,}", p) is not None
+    customer = ""
+    token = ""
+    if len(parts) == 1:
+        token = parts[0]
+    elif len(parts) == 2:
+        a, b = parts
+        # The bookmark copies "<customer>|<token>". The customer is all digits;
+        # the token is the other part (or, if both look numeric, the longer one).
+        if is_num(a) and not is_num(b):
+            customer, token = a, b
+        elif is_num(b) and not is_num(a):
+            customer, token = b, a
+        else:
+            customer, token = sorted(parts, key=len)[0], sorted(parts, key=len)[1]
+    else:
+        for part in parts:
+            if is_num(part) and not customer:
+                customer = part
+            elif len(part) >= 20:
+                token = part
+    return customer, _clean_token(token)
 
 
 async def _json(resp: aiohttp.ClientResponse) -> dict[str, Any]:

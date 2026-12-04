@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>asfyn → Home Assistant setup</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+         max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.6;
+         color: #1a1a1a; }
+  h1 { font-size: 1.6rem; }
+  ol { padding-left: 1.2rem; }
+  li { margin: 0.6rem 0; }
+  .btn { display: inline-block; background: #0b7; color: #fff; font-weight: 600;
+         padding: 0.6rem 1.1rem; border-radius: 0.5rem; text-decoration: none;
+         font-size: 1.1rem; }
+  .drag { border: 2px dashed #0b7; border-radius: 0.6rem; padding: 1.2rem;
+          text-align: center; margin: 1.2rem 0; background: #f2fbf8; }
+  .note { background: #fff8e6; border: 1px solid #f0d890; border-radius: 0.5rem;
+          padding: 0.8rem 1rem; font-size: 0.95rem; }
+  code { background: #f0f0f0; padding: 0.1rem 0.3rem; border-radius: 0.25rem; }
+</style>
+</head>
+<body>
+<h1>Set up asfyn district heating in Home Assistant</h1>
+<p>This gets your heating data into Home Assistant. You do it once.</p>
+
+<h2>Step 1 &mdash; add the button to your browser</h2>
+<p>Show your bookmarks bar first:
+   <strong>Cmd+Shift+B</strong> (Mac) or <strong>Ctrl+Shift+B</strong> (Windows).</p>
+<div class="drag">
+  <p>Drag this button up onto your bookmarks bar:</p>
+  <p><a class="btn" href="javascript:(() =&gt; { if (location.hostname !== &quot;www.asfyn.dk&quot;) { alert(&quot;Open www.asfyn.dk, log in with MitID, and click this bookmark again.&quot;); return; } const match = document.cookie.match(/(?:^|;\s*)sso_refresh_token=([^;]+)/); if (!match || !match[1]) { alert(&quot;You are not logged in at asfyn.dk. Log in with MitID, then click this bookmark again.&quot;); return; } const token = decodeURIComponent(match[1]).replace(/^&quot;|&quot;$/g, &quot;&quot;); let customer = &quot;&quot;; try { const saved = localStorage.getItem(&quot;vuex&quot;); const m = saved &amp;&amp; JSON.stringify(JSON.parse(saved)).match(/&quot;currentProfileId&quot;:&quot;?(\d{4,})&quot;?/); if (m) customer = m[1]; } catch (e) { } const payload = customer ? customer + &quot;|&quot; + token : token; const ok = customer ? &quot;Copied your asfyn login. Paste it into Home Assistant now: it works only once.&quot; : &quot;Copied your token. Paste it into Home Assistant now (it will ask for your customer number).&quot;; const manual = () =&gt; prompt(&quot;Copy this (Cmd+C / Ctrl+C) and paste it into Home Assistant now:&quot;, payload); if (navigator.clipboard &amp;&amp; navigator.clipboard.writeText) { navigator.clipboard.writeText(payload).then(() =&gt; alert(ok), manual); } else { manual(); } })();">asfyn token</a></p>
+</div>
+<p class="note">Can&rsquo;t drag it? Right-click your bookmarks bar, choose
+  <em>Add page</em>, name it <strong>asfyn token</strong>, and paste this as the
+  address:</p>
+<p><code style="word-break:break-all">javascript:(() =&gt; { if (location.hostname !== &quot;www.asfyn.dk&quot;) { alert(&quot;Open www.asfyn.dk, log in with MitID, and click this bookmark again.&quot;); return; } const match = document.cookie.match(/(?:^|;\s*)sso_refresh_token=([^;]+)/); if (!match || !match[1]) { alert(&quot;You are not logged in at asfyn.dk. Log in with MitID, then click this bookmark again.&quot;); return; } const token = decodeURIComponent(match[1]).replace(/^&quot;|&quot;$/g, &quot;&quot;); let customer = &quot;&quot;; try { const saved = localStorage.getItem(&quot;vuex&quot;); const m = saved &amp;&amp; JSON.stringify(JSON.parse(saved)).match(/&quot;currentProfileId&quot;:&quot;?(\d{4,})&quot;?/); if (m) customer = m[1]; } catch (e) { } const payload = customer ? customer + &quot;|&quot; + token : token; const ok = customer ? &quot;Copied your asfyn login. Paste it into Home Assistant now: it works only once.&quot; : &quot;Copied your token. Paste it into Home Assistant now (it will ask for your customer number).&quot;; const manual = () =&gt; prompt(&quot;Copy this (Cmd+C / Ctrl+C) and paste it into Home Assistant now:&quot;, payload); if (navigator.clipboard &amp;&amp; navigator.clipboard.writeText) { navigator.clipboard.writeText(payload).then(() =&gt; alert(ok), manual); } else { manual(); } })();</code></p>
+
+<h2>Step 2 &mdash; get your login</h2>
+<ol>
+  <li>Open <a href="https://www.asfyn.dk">www.asfyn.dk</a> and log in with MitID.</li>
+  <li>Click the <strong>asfyn token</strong> button you just added.</li>
+  <li>It says <em>Copied</em>. (If a box appears instead, press Cmd+C / Ctrl+C.)</li>
+</ol>
+
+<h2>Step 3 &mdash; paste it into Home Assistant</h2>
+<ol>
+  <li>In Home Assistant: <strong>Settings &rarr; Devices &amp; services &rarr;
+      Add integration</strong>, and choose <strong>asfyn.dk district heating</strong>.</li>
+  <li>Pick <strong>Paste from asfyn</strong>, paste, and press <strong>Submit</strong>.</li>
+</ol>
+<p>That&rsquo;s it. Do step 3 right away &mdash; the login works only once, so
+   paste it soon after clicking the button.</p>
+
+<p class="note">The button runs only on www.asfyn.dk, reads only your own asfyn
+   login, and sends nothing anywhere: it just copies to your clipboard. Its code
+   is in the project under <code>tools/bookmarklet/bookmarklet.js</code>.</p>
+</body>
+</html>

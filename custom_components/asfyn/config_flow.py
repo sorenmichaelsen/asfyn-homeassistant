@@ -31,6 +31,7 @@ from .api import (
     Product,
     new_login_request,
     parse_login_result,
+    split_pasted_login,
 )
 from .const import (
     CONF_CLIENT_SECRET,
@@ -113,7 +114,6 @@ class AsFynConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             self._customer_id = user_input[CONF_CUSTOMER_ID].strip()
-            self._client_secret = user_input.get(CONF_CLIENT_SECRET, "")
             try:
                 self._client = await self._async_mitid_login(
                     user_input[CONF_LOGIN_RESULT]
@@ -129,7 +129,6 @@ class AsFynConfigFlow(ConfigFlow, domain=DOMAIN):
                     {
                         vol.Required(CONF_LOGIN_RESULT): _URL,
                         vol.Required(CONF_CUSTOMER_ID): str,
-                        vol.Optional(CONF_CLIENT_SECRET): _SECRET,
                     }
                 ),
                 {CONF_CUSTOMER_ID: self._customer_id},
@@ -142,24 +141,35 @@ class AsFynConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
+        typed_customer = ""
         if user_input is not None:
-            self._customer_id = user_input[CONF_CUSTOMER_ID].strip()
-            self._client_secret = user_input.get(CONF_CLIENT_SECRET, "")
-            self._client = self._new_client(user_input[CONF_REFRESH_TOKEN])
-            try:
-                await self._client.refresh()
-                return await self._async_after_login()
-            except (AsFynAuthError, AsFynApiError) as err:
-                errors["base"] = self._error_key(err)
+            customer_from_paste, token = split_pasted_login(
+                user_input[CONF_REFRESH_TOKEN]
+            )
+            typed_customer = (user_input.get(CONF_CUSTOMER_ID) or "").strip()
+            self._customer_id = customer_from_paste or typed_customer
+            if not token:
+                errors["base"] = "bad_token"
+            elif not self._customer_id:
+                errors["base"] = "need_customer"
+            else:
+                self._client = self._new_client(token)
+                try:
+                    await self._client.refresh()
+                    return await self._async_after_login()
+                except (AsFynAuthError, AsFynApiError) as err:
+                    errors["base"] = self._error_key(err)
 
         return self.async_show_form(
             step_id="token",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_REFRESH_TOKEN): _SECRET,
-                    vol.Required(CONF_CUSTOMER_ID): str,
-                    vol.Optional(CONF_CLIENT_SECRET): _SECRET,
-                }
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
+                    {
+                        vol.Required(CONF_REFRESH_TOKEN): _SECRET,
+                        vol.Optional(CONF_CUSTOMER_ID): str,
+                    }
+                ),
+                {CONF_CUSTOMER_ID: typed_customer},
             ),
             errors=errors,
         )
@@ -239,7 +249,7 @@ class AsFynConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reauth_entry()
         if user_input is not None:
             pasted = (user_input.get(CONF_LOGIN_RESULT) or "").strip()
-            token = (user_input.get(CONF_REFRESH_TOKEN) or "").strip()
+            _, token = split_pasted_login(user_input.get(CONF_REFRESH_TOKEN) or "")
             try:
                 if pasted:
                     client = await self._async_mitid_login(pasted)
